@@ -696,6 +696,67 @@
         { id: 'swshp', altIds: ['swsh00', 'swshp'], ptcgId: 'swshp', officialSlug: 'swshp', regMark: 'F', isPromo: true, nameEs: 'Promos Espada y Escudo', nameEn: 'Sword & Shield Black Star Promos', series: 'swsh', seriesName: 'Espada y Escudo · Promos', releaseDate: '2022-07-01', code: 'SWSHP', expectedTotal: 307 }
       ];
 
+      const CLASSIC_30TH_CARDS = [
+        { idx: '001', nameEs: 'Pikachu (Base Set)', nameEn: 'Pikachu (Base Set)', origSet: 'base1', origNum: '58' },
+        { idx: '002', nameEs: 'Charizard (Base Set)', nameEn: 'Charizard (Base Set)', origSet: 'base1', origNum: '4' },
+        { idx: '003', nameEs: 'Misty (Gym Heroes)', nameEn: 'Misty (Gym Heroes)', origSet: 'gym1', origNum: '18' },
+        { idx: '004', nameEs: 'Jigglypuff de Erika (Gym Heroes)', nameEn: "Erika's Jigglypuff (Gym Heroes)", origSet: 'gym1', origNum: '69' },
+        { idx: '005', nameEs: 'Sneasel (Neo Genesis)', nameEn: 'Sneasel (Neo Genesis)', origSet: 'neo1', origNum: '25' },
+        { idx: '006', nameEs: 'Celebi Brillante (Neo Destiny)', nameEn: 'Shining Celebi (Neo Destiny)', origSet: 'neo4', origNum: '106' },
+        { idx: '007', nameEs: 'Lugia Cristal (Aquapolis)', nameEn: 'Crystal Lugia (Aquapolis)', origSet: 'ecard2', origNum: '149' },
+        { idx: '008', nameEs: 'Delcatty (EX Ruby & Sapphire)', nameEn: 'Delcatty (EX Ruby & Sapphire)', origSet: 'ex1', origNum: '5' },
+        { idx: '009', nameEs: 'Tyranitar Oscuro (EX Team Rocket Returns)', nameEn: 'Dark Tyranitar (EX Team Rocket Returns)', origSet: 'ex7', origNum: '19' },
+        { idx: '010', nameEs: 'Scizor ex (EX Unseen Forces)', nameEn: 'Scizor ex (EX Unseen Forces)', origSet: 'ex10', origNum: '108' },
+        { idx: '011', nameEs: 'Metagross δ (EX Delta Species)', nameEn: 'Metagross δ (EX Delta Species)', origSet: 'ex11', origNum: '11' },
+        { idx: '012', nameEs: 'Palkia NV.X (Great Encounters)', nameEn: 'Palkia LV.X (Great Encounters)', origSet: 'dp4', origNum: '106' },
+        { idx: '013', nameEs: 'Uxie (Legends Awakened)', nameEn: 'Uxie (Legends Awakened)', origSet: 'dp6', origNum: '43' },
+        { idx: '014', nameEs: 'Crobat G (Platinum)', nameEn: 'Crobat G (Platinum)', origSet: 'pl1', origNum: '47' },
+        { idx: '015', nameEs: 'Gengar Prime (Triumphant)', nameEn: 'Gengar Prime (Triumphant)', origSet: 'hgss4', origNum: '94' },
+        { idx: '016', nameEs: 'Darkrai y Cresselia LEYENDA (Arriba)', nameEn: 'Darkrai & Cresselia LEGEND (Top)', origSet: 'hgss4', origNum: '99' },
+        { idx: '017', nameEs: 'Darkrai y Cresselia LEYENDA (Abajo)', nameEn: 'Darkrai & Cresselia LEGEND (Bottom)', origSet: 'hgss4', origNum: '100' },
+        { idx: '018', nameEs: 'N (Noble Victories)', nameEn: 'N (Noble Victories)', origSet: 'bw3', origNum: '101' },
+        { idx: '019', nameEs: 'Rayquaza EX (Dragons Exalted)', nameEn: 'Rayquaza EX (Dragons Exalted)', origSet: 'bw6', origNum: '85' },
+        { idx: '020', nameEs: 'Genesect EX (Plasma Blast)', nameEn: 'Genesect EX (Plasma Blast)', origSet: 'bw10', origNum: '11' },
+        { idx: '021', nameEs: 'M Gardevoir EX (Primal Clash)', nameEn: 'M Gardevoir EX (Primal Clash)', origSet: 'xy5', origNum: '106' },
+        { idx: '022', nameEs: 'Greninja TURBO (BREAKpoint)', nameEn: 'Greninja BREAK (BREAKpoint)', origSet: 'xy9', origNum: '41' },
+        { idx: '023', nameEs: 'Solgaleo GX (Sol y Luna)', nameEn: 'Solgaleo GX (Sun & Moon)', origSet: 'sm1', origNum: '89' },
+        { idx: '024', nameEs: 'Buzzwole GX (Invasión Carmesí)', nameEn: 'Buzzwole GX (Crimson Invasion)', origSet: 'sm4', origNum: '57' },
+        { idx: '025', nameEs: 'Pikachu y Zekrom GX (Unión de Aliados)', nameEn: 'Pikachu & Zekrom-GX (Team Up)', origSet: 'sm9', origNum: '33' },
+        { idx: '026', nameEs: 'Zacian V (Espada y Escudo)', nameEn: 'Zacian V (Sword & Shield)', origSet: 'swsh1', origNum: '138' },
+        { idx: '027', nameEs: 'Raikou (Voltaje Vívido)', nameEn: 'Raikou (Vivid Voltage)', origSet: 'swsh4', origNum: '50' },
+        { idx: '028', nameEs: 'Mew VMAX (Golpe Fusión)', nameEn: 'Mew VMAX (Fusion Strike)', origSet: 'swsh8', origNum: '114' },
+        { idx: '029', nameEs: 'Arceus V-ASTRO (Astros Brillantes)', nameEn: 'Arceus VSTAR (Brilliant Stars)', origSet: 'swsh9', origNum: '123' },
+        { idx: '030', nameEs: 'Magikarp (Evoluciones en Paldea)', nameEn: 'Magikarp (Paldea Evolved)', origSet: 'sv2', origNum: '203' }
+      ].map((c) => {
+        const pikawiz = `https://cdn.pikawiz.com/images/thumbs/30thc/me5-5c_en_${c.idx}.png`;
+        const origSmall = `https://images.pokemontcg.io/${c.origSet}/${c.origNum}.png`;
+        const origHi = `https://images.pokemontcg.io/${c.origSet}/${c.origNum}_hires.png`;
+        const chain = [pikawiz, origSmall, origHi];
+        const hiChain = [pikawiz, origHi, origSmall];
+        return {
+          id: `30cc-${c.idx}`,
+          localId: c.idx,
+          name: c.nameEs,
+          nameEs: c.nameEs,
+          nameEn: c.nameEn,
+          setId: 'me05.5cc',
+          setCode: '30CC',
+          setName: 'Colección Clásica del 30.º Aniversario',
+          regMark: 'N/A',
+          imgsEs: chain,
+          imgsEn: chain,
+          highImgsEs: hiChain,
+          highImgsEn: hiChain,
+          imgEs: chain[0],
+          imgEn: chain[0],
+          imgHighEs: hiChain[0],
+          imgHighEn: hiChain[0],
+          imgPrimary: chain[0],
+          imgFallback: origSmall,
+          imgHigh: hiChain[0]
+        };
+      });
+
       const PROMOS_30TH_CARDS = [
         { num: '094', nameEs: 'Exeggutor de Alola', nameEn: 'Alolan Exeggutor', dexId: 103 },
         { num: '095', nameEs: 'Lucario', nameEn: 'Lucario', dexId: 448 },
@@ -2033,6 +2094,14 @@ function doPost(e) {
         errEl.classList.add('hidden');
         emptyEl.classList.add('hidden');
 
+        if (setObj.id === 'me05.5cc') {
+          state.setCardsCache[setObj.id] = CLASSIC_30TH_CARDS;
+          state.currentSetCards = CLASSIC_30TH_CARDS;
+          setObj.totalCards = CLASSIC_30TH_CARDS.length;
+          renderDetailCards();
+          return;
+        }
+
         if (setObj.id === 'mep30th') {
           state.setCardsCache[setObj.id] = PROMOS_30TH_CARDS;
           state.currentSetCards = PROMOS_30TH_CARDS;
@@ -2389,6 +2458,12 @@ function doPost(e) {
             }
           });
 
+          // Include matching 30th Celebration Classic Collection cards immediately
+          CLASSIC_30TH_CARDS.forEach((c) => {
+            if (normalizeStr(c.nameEs).includes(nq) || normalizeStr(c.nameEn).includes(nq) || nq.includes('classic') || nq.includes('clasica') || nq.includes('30cc')) {
+              if (!map.has(c.id)) map.set(c.id, c);
+            }
+          });
           // Include matching 30th Celebration Black Star Promos immediately
           PROMOS_30TH_CARDS.forEach((p) => {
             if (normalizeStr(p.nameEs).includes(nq) || normalizeStr(p.nameEn).includes(nq) || normalizeStr(p.localId).includes(nq) || nq.includes('30th') || nq.includes('mep')) {
