@@ -505,7 +505,7 @@
         </button>
       </div>
       <div class="p-4 flex flex-col items-center gap-4">
-        <img id="modal-card-img" src="" alt="" class="max-h-[50vh] w-auto rounded-xl shadow-lg object-contain" />
+        <img id="modal-card-img" src="" alt="" referrerpolicy="no-referrer" class="max-h-[50vh] w-auto rounded-xl shadow-lg object-contain" />
         <div class="w-full flex flex-wrap items-center justify-between gap-2 px-1">
           <div id="modal-card-reg" class="text-xs"></div>
           <button type="button" id="modal-card-fav-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">★ Agregar a Favoritas</button>
@@ -732,7 +732,7 @@
         const origSmall = `https://images.pokemontcg.io/${c.origSet}/${c.origNum}.png`;
         const origHi = `https://images.pokemontcg.io/${c.origSet}/${c.origNum}_hires.png`;
         const chain = [pikawiz, origSmall, origHi];
-        const hiChain = [pikawiz, origHi, origSmall];
+        const hiChain = [origHi, pikawiz, origSmall];
         return {
           id: `30cc-${c.idx}`,
           localId: c.idx,
@@ -1897,7 +1897,7 @@ function doPost(e) {
 
           const ptcgMatch = (cur.ptcgId && ptcgById.get(cur.ptcgId.toLowerCase())) ||
                             ptcgByName.get(normalizeStr(cur.nameEn)) || null;
-          const apiId = (esMatch && esMatch.id) || (enMatch && enMatch.id) || cur.id;
+          const apiId = (cur.code === '30CC' || cur.id === 'mep30th') ? cur.id : ((esMatch && esMatch.id) || (enMatch && enMatch.id) || cur.id);
           usedApiIds.add(apiId.toLowerCase());
           const logos = buildLogoCandidates(cur, esMatch, enMatch, ptcgMatch);
           const total = (esMatch && esMatch.cardCount && esMatch.cardCount.total) ||
@@ -2094,10 +2094,11 @@ function doPost(e) {
         errEl.classList.add('hidden');
         emptyEl.classList.add('hidden');
 
-        if (setObj.id === 'me05.5cc') {
-          state.setCardsCache[setObj.id] = CLASSIC_30TH_CARDS;
-          state.currentSetCards = CLASSIC_30TH_CARDS;
-          setObj.totalCards = CLASSIC_30TH_CARDS.length;
+        if (setObj.code === '30CC' || setObj.id === 'me05.5cc') {
+          const orderedClassic = CLASSIC_30TH_CARDS.map((c) => ({ ...c, setId: setObj.id }));
+          state.setCardsCache[setObj.id] = orderedClassic;
+          state.currentSetCards = orderedClassic;
+          setObj.totalCards = orderedClassic.length;
           renderDetailCards();
           return;
         }
@@ -2295,6 +2296,7 @@ function doPost(e) {
                 onerror="window.__advanceCardImg(this)"
                 alt="${escapeHtml(displayName)}"
                 loading="lazy"
+                referrerpolicy="no-referrer"
                 class="w-full card-aspect object-contain rounded-xl bg-slate-950/80 ${owned ? '' : 'opacity-80 group-hover:opacity-100'} transition-opacity"
               />
               <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-950/90 text-slate-100 border border-slate-700/80">${escapeHtml(card.setCode || '')} #${escapeHtml(card.localId)}</span>
