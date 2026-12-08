@@ -80,8 +80,9 @@
           <span>★ Favoritas</span>
           <span id="nav-fav-count" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 font-bold">0</span>
         </button>
-        <button id="nav-pokedex" data-tab="pokedex" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white">
-          Pokédex 1025
+        <button id="nav-pokedex" data-tab="pokedex" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all text-slate-300 hover:text-white inline-flex items-center gap-1.5">
+          <span>Pokédex 1025</span>
+          <span id="nav-dex-dup-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-emerald-500 text-slate-950 font-extrabold">0</span>
         </button>
       </nav>
 
@@ -143,7 +144,7 @@
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-4">
           <div class="flex items-center justify-between gap-1">
             <p class="text-xs font-medium text-slate-400">Valor estimado</p>
-            <button type="button" id="btn-calc-collection-value" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30">Calcular</button>
+            <button type="button" id="btn-calc-collection-value" title="Calcula solo tus cartas de expansiones (no toma en cuenta la Pokédex)" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30">Calcular</button>
           </div>
           <p id="kpi-collection-mxn" class="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-0.5">$0 MXN</p>
           <p id="kpi-fx-rate" class="text-[11px] text-slate-500 mt-0.5 truncate">Cargando tipo de cambio...</p>
@@ -453,6 +454,25 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- SMART BANNER: DUPLICATE CARDS AVAILABLE FOR MISSING POKÉDEX SLOTS -->
+      <div id="dex-dup-banner" class="hidden bg-emerald-950/50 border border-emerald-500/50 rounded-2xl p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <span class="mt-0.5 w-7 h-7 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center text-sm shrink-0">✨</span>
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-emerald-300">
+                ¡Tienes <span id="dex-dup-banner-count">0</span> Pokémon repetido(s) listos para agregar a tu Pokédex!
+              </h3>
+              <p class="text-xs text-slate-300 mt-0.5">Solo se muestran cartas <strong>repetidas</strong> de tus expansiones que aún te faltan en la carpeta Pokédex, para no desacompletar ninguna colección.</p>
+            </div>
+          </div>
+          <button type="button" id="btn-toggle-dex-dup-list" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+            Ver lista detallada
+          </button>
+        </div>
+        <div id="dex-dup-list-wrap" class="hidden pt-2 border-t border-emerald-500/25 space-y-2 max-h-72 overflow-y-auto custom-scroll pr-1"></div>
       </div>
 
       <div id="dex-loading" class="py-12 text-center hidden">
@@ -1458,7 +1478,7 @@ function doPost(e) {
         document.getElementById('kpi-collection-mxn').textContent = formatMxn(totalMxn);
         btn.disabled = false;
         btn.textContent = 'Recalcular';
-        showToast(`Valor estimado actualizado: ${formatMxn(totalMxn)}`, 'success');
+        showToast(`Valor de expansiones: ${formatMxn(totalMxn)} (no incluye Pokédex)`, 'success');
       }
 
       // ============================================================
@@ -1601,6 +1621,7 @@ function doPost(e) {
         if (navFav) navFav.textContent = favCount;
         const favTotal = document.getElementById('fav-total-count');
         if (favTotal) favTotal.textContent = favCount;
+        updateDexDupAlerts();
         const count = state.dirtyCardIds.size + state.dirtyDexIds.size + (state.dirtyFavorites ? 1 : 0);
         const topBadge = document.getElementById('unsaved-badge-top');
         const stickyBar = document.getElementById('sticky-save-bar');
@@ -2668,6 +2689,143 @@ function doPost(e) {
           .join(' ');
       }
 
+      // Build normalized lookup of all 1,025 Pokémon (longest name first so Mewtwo matches before Mew, etc.)
+      let dexNameMatcherCache = null;
+      function getDexNameMatchers() {
+        if (dexNameMatcherCache && state.pokedexList.length) return dexNameMatcherCache;
+        if (!state.pokedexList.length) return [];
+        const entries = state.pokedexList.map((p) => {
+          const clean = normalizeStr(p.name).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+          const base = clean.split(' ')[0];
+          return { id: p.id, name: p.name, full: clean, base: base.length >= 4 ? base : clean };
+        });
+        // Sort longest full name first to prevent partial collisions (e.g. mewtwo vs mew, porygon2 vs porygon)
+        entries.sort((a, b) => b.full.length - a.full.length);
+        dexNameMatcherCache = entries;
+        return entries;
+      }
+
+      function matchCardToDexId(cardName) {
+        const matchers = getDexNameMatchers();
+        if (!matchers.length || !cardName) return null;
+        let cleaned = normalizeStr(cardName)
+          .replace(/\b(mega|alolan|galarian|hisuian|paldean|dark|radiant|shining|ex|gx|v|vmax|vstar|v-astro|turbo|break|prime|lv\.?x|nv\.?x|de alola|de galar|de hisui|de paldea|oscuro|brillante|cristal)\b/g, ' ')
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!cleaned) return null;
+
+        // Pass 1: exact full match
+        for (const m of matchers) {
+          if (cleaned === m.full) return m.id;
+        }
+        // Pass 2: word-boundary match on full Pokémon name
+        for (const m of matchers) {
+          if (m.full.length < 3) continue;
+          const re = new RegExp('(^|\\s)' + m.full.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|\\s)');
+          if (re.test(cleaned)) return m.id;
+        }
+        return null;
+      }
+
+      // Returns Map<dexId, Array<{ cardId, name, setName, setCode, localId, duplicates }>>
+      // STRICTLY ONLY duplicate cards (duplicates > 0) for Pokémon MISSING from Pokédex (!owned)
+      function getMissingDexDuplicateMatches() {
+        const result = new Map();
+        if (!state.pokedexList.length) return result;
+        const setCodeById = new Map(state.sets.map((s) => [s.id, s.code]));
+
+        Object.entries(state.workingCards).forEach(([cardId, c]) => {
+          const dups = Number(c && c.duplicates ? c.duplicates : 0);
+          if (dups <= 0) return;
+          const dexId = matchCardToDexId(c.name || '');
+          if (!dexId) return;
+          if (getDexState(dexId).owned) return; // Already in Pokédex binder
+
+          if (!result.has(dexId)) result.set(dexId, []);
+          result.get(dexId).push({
+            cardId,
+            name: c.name || 'Carta',
+            setId: c.setId || '',
+            setName: c.setName || c.setId || 'Expansión',
+            setCode: setCodeById.get(c.setId) || (c.setId ? String(c.setId).toUpperCase() : ''),
+            localId: c.localId || '',
+            duplicates: dups
+          });
+        });
+        return result;
+      }
+
+      function transferDuplicateToPokedex(cardId, dexId, pokemonName) {
+        const card = state.workingCards[cardId];
+        if (!card || Number(card.duplicates || 0) <= 0) return;
+        // Decrement 1 duplicate without touching owned status in the expansion!
+        card.duplicates = Math.max(0, Number(card.duplicates) - 1);
+        state.dirtyCardIds.add(cardId);
+
+        // Mark Pokémon as owned in Pokédex
+        const curDex = getDexState(dexId);
+        setDexProgress(dexId, pokemonName, true, curDex.duplicates);
+        updateDexDupAlerts();
+        renderPokedexGrid();
+        if (state.selectedSet) renderDetailCards();
+        showToast(`¡${pokemonName} (#${String(dexId).padStart(4, '0')}) agregado a tu Pokédex! Se descontó 1 repetida.`, 'success');
+      }
+
+      function updateDexDupAlerts() {
+        const matches = getMissingDexDuplicateMatches();
+        const count = matches.size;
+        const navBadge = document.getElementById('nav-dex-dup-badge');
+        const banner = document.getElementById('dex-dup-banner');
+        const countEl = document.getElementById('dex-dup-banner-count');
+        const listWrap = document.getElementById('dex-dup-list-wrap');
+
+        if (navBadge) {
+          if (count > 0) {
+            navBadge.textContent = count;
+            navBadge.classList.remove('hidden');
+          } else {
+            navBadge.classList.add('hidden');
+          }
+        }
+        if (!banner) return;
+
+        if (count === 0) {
+          banner.classList.add('hidden');
+          return;
+        }
+
+        banner.classList.remove('hidden');
+        countEl.textContent = count;
+
+        const dexById = new Map(state.pokedexList.map((p) => [p.id, p]));
+        const sortedIds = Array.from(matches.keys()).sort((a, b) => a - b);
+
+        listWrap.innerHTML = sortedIds.map((dexId) => {
+          const p = dexById.get(dexId) || { id: dexId, name: '#' + dexId };
+          const numStr = '#' + String(dexId).padStart(4, '0');
+          const cards = matches.get(dexId);
+          const first = cards[0];
+          const extra = cards.length > 1 ? ` (+${cards.length - 1} más)` : '';
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-950/85 border border-emerald-500/25 rounded-xl px-3 py-2.5">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-white">
+                  <span class="font-mono text-indigo-300">${numStr}</span> ${escapeHtml(p.name)}
+                  <span class="text-[11px] font-normal text-slate-400">→ va en el espacio ${numStr} de tu Pokédex</span>
+                </p>
+                <p class="text-[11px] text-emerald-300 truncate">
+                  Repetida disponible: <strong>${escapeHtml(first.name)}</strong> · ${escapeHtml(first.setName)} ${first.setCode ? '(' + escapeHtml(first.setCode) + ')' : ''} ${first.localId ? '#' + escapeHtml(first.localId) : ''} (x${first.duplicates} rep.)${extra}
+                </p>
+              </div>
+              <button type="button" data-transfer-card="${escapeHtml(first.cardId)}" data-transfer-dex="${dexId}" data-transfer-name="${escapeHtml(p.name)}" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0">
+                Pasar 1 repetida a Pokédex
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
       async function loadPokedex1025() {
         if (state.pokedexList.length) {
           renderPokedexGrid();
@@ -2696,7 +2854,9 @@ function doPost(e) {
         }
 
         loading.classList.add('hidden');
+        dexNameMatcherCache = null;
         updatePokedexHeaderStats();
+        updateDexDupAlerts();
         renderPokedexGrid();
       }
 
@@ -2750,6 +2910,7 @@ function doPost(e) {
         empty.classList.add('hidden');
         pag.classList.remove('hidden');
 
+        const dupMatches = getMissingDexDuplicateMatches();
         const start = (state.dexPage - 1) * state.dexPerPage;
         const pageItems = filtered.slice(start, start + state.dexPerPage);
 
@@ -2758,8 +2919,10 @@ function doPost(e) {
           const owned = !!st.owned;
           const dups = Number(st.duplicates || 0);
           const numLabel = '#' + String(p.id).padStart(4, '0');
+          const availableDups = !owned ? (dupMatches.get(p.id) || []) : [];
+          const firstDup = availableDups[0] || null;
           return `
-            <div class="card-tile rounded-2xl p-2.5 flex flex-col gap-2 border ${owned ? 'bg-indigo-950/35 border-indigo-500/50 shadow-md shadow-indigo-950/30' : 'bg-slate-900/90 border-slate-800'}">
+            <div class="card-tile rounded-2xl p-2.5 flex flex-col gap-2 border ${owned ? 'bg-indigo-950/35 border-indigo-500/50 shadow-md shadow-indigo-950/30' : (firstDup ? 'bg-emerald-950/25 border-emerald-500/60 shadow-md shadow-emerald-950/30' : 'bg-slate-900/90 border-slate-800')}">
               <div class="flex items-center justify-between text-[10px] font-mono">
                 <span class="text-slate-400 font-bold">${numLabel}</span>
                 ${dups > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold">+${dups}</span>` : ''}
@@ -2768,6 +2931,13 @@ function doPost(e) {
                 <img src="${p.img}" alt="${escapeHtml(p.name)}" loading="lazy" class="w-full h-full object-contain ${owned ? '' : 'opacity-70 grayscale-[35%]'} transition-all" />
               </div>
               <p class="text-xs font-bold text-white text-center truncate" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</p>
+              ${firstDup ? `
+                <div class="rounded-lg bg-emerald-950/80 border border-emerald-500/40 p-1.5 space-y-1 text-[10px]">
+                  <p class="font-extrabold text-emerald-300 leading-tight">✨ Repetida disponible</p>
+                  <p class="text-slate-300 leading-tight truncate" title="${escapeHtml(firstDup.name)} · ${escapeHtml(firstDup.setName)}">${escapeHtml(firstDup.setName)} ${firstDup.localId ? '#' + escapeHtml(firstDup.localId) : ''} (x${firstDup.duplicates})</p>
+                  <button type="button" data-transfer-card="${escapeHtml(firstDup.cardId)}" data-transfer-dex="${p.id}" data-transfer-name="${escapeHtml(p.name)}" class="w-full py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[10px]">Pasar 1 aquí</button>
+                </div>
+              ` : ''}
               <div class="mt-auto pt-1.5 border-t border-slate-800/80 flex items-center justify-between gap-1">
                 <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
                   <input type="checkbox" data-dex-check="${p.id}" data-dex-name="${escapeHtml(p.name)}" ${owned ? 'checked' : ''} class="w-4 h-4 rounded accent-indigo-500 cursor-pointer" />
@@ -3274,6 +3444,18 @@ function doPost(e) {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
+        // Duplicate-to-Pokédex banner toggle & transfer clicks
+        document.getElementById('btn-toggle-dex-dup-list').addEventListener('click', () => {
+          const wrap = document.getElementById('dex-dup-list-wrap');
+          const btn = document.getElementById('btn-toggle-dex-dup-list');
+          const hidden = wrap.classList.toggle('hidden');
+          btn.textContent = hidden ? 'Ver lista detallada' : 'Ocultar lista';
+        });
+        document.getElementById('dex-dup-list-wrap').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-transfer-card]');
+          if (btn) transferDuplicateToPokedex(btn.dataset.transferCard, Number(btn.dataset.transferDex), btn.dataset.transferName);
+        });
+
         // Pokédex grid interactions
         const dexGrid = document.getElementById('dex-grid');
         dexGrid.addEventListener('change', (e) => {
@@ -3291,6 +3473,11 @@ function doPost(e) {
             const cur = getDexState(id);
             setDexProgress(id, dec.dataset.dexName, cur.owned, Math.max(0, Number(cur.duplicates || 0) - 1));
             renderPokedexGrid();
+            return;
+          }
+          const transfer = e.target.closest('[data-transfer-card]');
+          if (transfer) {
+            transferDuplicateToPokedex(transfer.dataset.transferCard, Number(transfer.dataset.transferDex), transfer.dataset.transferName);
             return;
           }
           const inc = e.target.closest('[data-dex-dup-inc]');
@@ -3427,6 +3614,7 @@ function doPost(e) {
       updateUnsavedUI();
       loadExchangeRates();
       loadExpansions().then(() => {
+        loadPokedex1025();
         if (state.scriptUrl) pullFromDrive(true);
       });
     })();
